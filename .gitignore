@@ -30,3 +30,8 @@ dist-ssr
 
 # Fichier de Design créer par Claude Design
 MCherif-Design-backend.zip
+# Rapports de tests
+coverage
+playwright-report
+test-results
+blob-report

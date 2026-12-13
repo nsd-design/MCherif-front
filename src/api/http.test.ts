@@ -5,6 +5,9 @@ import { api, ApiError, restoreSession, setSessionExpiredHandler, unwrap } from 
 import { clearTokens } from './tokenStore'
 import type { ProblemDetail } from './types'
 
+// Forme JWT exigée par tokenStore.isWellFormedToken (header.payload.signature).
+const JWT_2 = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIyIn0.c2lnbmF0dXJlLTI'
+
 function problem(code: string, status: number): ProblemDetail {
   return { status, code }
 }
@@ -27,7 +30,7 @@ describe('refresh sur 401 (src/api/http.ts)', () => {
       }),
       http.post('/api/v1/admin/auth/refresh', () => {
         refreshCalls++
-        return HttpResponse.json({ accessToken: 'token-2', expiresIn: 3600 })
+        return HttpResponse.json({ accessToken: JWT_2, expiresIn: 3600 })
       }),
     )
 
@@ -42,7 +45,7 @@ describe('refresh sur 401 (src/api/http.ts)', () => {
     server.use(
       http.post('/api/v1/admin/auth/refresh', () => {
         refreshCalls++
-        return HttpResponse.json({ accessToken: 'token-2', expiresIn: 3600 })
+        return HttpResponse.json({ accessToken: JWT_2, expiresIn: 3600 })
       }),
     )
 
@@ -78,7 +81,7 @@ describe('refresh sur 401 (src/api/http.ts)', () => {
       ),
       http.post('/api/v1/admin/auth/refresh', () => {
         refreshCalls++
-        return HttpResponse.json({ accessToken: 'token-2', expiresIn: 3600 })
+        return HttpResponse.json({ accessToken: JWT_2, expiresIn: 3600 })
       }),
     )
 

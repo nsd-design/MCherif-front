@@ -22,7 +22,7 @@
 import createClient from 'openapi-fetch'
 import type { paths } from './generated/schema'
 import type { ProblemDetail, TokenResponse } from './types'
-import { clearTokens, getAccessToken, setTokens } from './tokenStore'
+import { clearTokens, getAccessToken, isAccessExpired, setTokens } from './tokenStore'
 
 // Vide par défaut : appels relatifs `/api/v1/...` (same-origin) → proxy Vite en
 // dev, ou même origine en prod. Renseigner VITE_API_BASE_URL uniquement si l'API
@@ -122,8 +122,9 @@ async function runRefresh(): Promise<boolean> {
         return false
       }
       const tokens = (await res.json()) as TokenResponse
-      setTokens(tokens) // rotation : nouvel access + nouveau cookie
-      return true
+      // Rotation : nouvel access + nouveau cookie. Un jeton non conforme
+      // (corps vide, pas un JWT…) vaut échec : sinon l'UI se croirait connectée.
+      return setTokens(tokens)
     } catch {
       clearTokens()
       return false
@@ -156,10 +157,21 @@ async function apiFetch(input: Request): Promise<Response> {
     return req
   }
 
+  const authRoute = isAuthEndpoint(input.url)
+
+  // Access token périmé connu d'avance : rafraîchir AVANT l'envoi plutôt que
+  // de faire circuler un jeton expiré pour essuyer un 401 prévisible.
+  if (!authRoute && getAccessToken() && isAccessExpired()) {
+    if (!(await runRefresh())) {
+      sessionExpiredHandler?.()
+      return fetch(input.clone())
+    }
+  }
+
   let res = await fetch(withAuth())
   // Le front ne peut plus savoir si un cookie de refresh existe (HttpOnly) :
   // on tente donc systématiquement, sauf sur les routes d'auth elles-mêmes.
-  if (res.status === 401 && !isAuthEndpoint(input.url)) {
+  if (res.status === 401 && !authRoute) {
     const refreshed = await runRefresh()
     if (refreshed) {
       res = await fetch(withAuth())

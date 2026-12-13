@@ -15,11 +15,32 @@ import type { TokenResponse } from './types'
 let accessToken: string | null = null
 let accessExpiresAt: number | null = null // epoch ms
 
-/** N'exploite que `accessToken`/`expiresIn` : le refresh part en cookie. */
-export function setTokens(tokens: TokenResponse): void {
-  accessToken = tokens.accessToken ?? null
+/*
+ * Forme d'un JWT compact (header.payload.signature, base64url). Le backend
+ * n'émet que des JWT : tout autre contenu est un jeton non conforme (réponse
+ * corrompue, proxy fautif, tentative d'injection d'en-tête via CR/LF) et ne doit
+ * jamais finir dans `Authorization`.
+ */
+const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
+
+export function isWellFormedToken(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 8192 && JWT_SHAPE.test(value)
+}
+
+/**
+ * N'exploite que `accessToken`/`expiresIn` : le refresh part en cookie.
+ * Renvoie `false` (et purge la session) si le jeton reçu n'est pas conforme.
+ */
+export function setTokens(tokens: TokenResponse | null | undefined): boolean {
+  if (!isWellFormedToken(tokens?.accessToken)) {
+    clearTokens()
+    return false
+  }
+  accessToken = tokens.accessToken
+  const ttl = tokens.expiresIn
   accessExpiresAt =
-    tokens.expiresIn != null ? Date.now() + tokens.expiresIn * 1000 : null
+    typeof ttl === 'number' && Number.isFinite(ttl) && ttl > 0 ? Date.now() + ttl * 1000 : null
+  return true
 }
 
 export function clearTokens(): void {
