@@ -57,7 +57,7 @@ jobs:
           if [ -f coverage/coverage-summary.json ]; then
             node -e "const t=require('./coverage/coverage-summary.json').total;const r=k=>t[k].pct+' %';console.log('| Lignes | Branches | Fonctions |\n|---|---|---|\n| '+r('lines')+' | '+r('branches')+' | '+r('functions')+' |')" >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
@@ -116,7 +116,7 @@ jobs:
       - run: pnpm build
       - name: Source maps, secrets, URL non chiffrées, CSP
         run: pnpm check:build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -145,7 +145,7 @@ jobs:
         run: pnpm test:e2e --project=mocked
         env:
           E2E_SKIP_BUILD: '1'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
