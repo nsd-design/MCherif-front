@@ -15,7 +15,6 @@ interface NavItem {
 const ITEMS: NavItem[] = [
   { to: '/tableau-de-bord', label: fr.nav.dashboard, icon: 'dashboard' },
   { to: '/preches', label: fr.nav.prayers, icon: 'prayers' },
-  { to: '/publication', label: fr.nav.publish, icon: 'publish' },
   { to: '/utilisateurs', label: fr.nav.users, icon: 'users' },
   { to: '/abonnements', label: fr.nav.payments, icon: 'payments' },
   { to: '/notifications', label: fr.nav.notifications, icon: 'notifications' },

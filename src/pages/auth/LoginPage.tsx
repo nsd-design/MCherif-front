@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import styles from './LoginPage.module.css'
 import { TextField } from '../../components/TextField'
 import { Button } from '../../components/Button'
+import { CodeInput } from '../../components/CodeInput'
 import { useAuthStore } from '../../store/auth'
 import { forgotPassword } from '../../api/auth'
 import { errorMessageFor } from '../../i18n/errors'
@@ -200,15 +201,7 @@ export function LoginPage() {
 
       {step === 'twofa' && (
         <form className={styles.form} onSubmit={handleVerify}>
-          <TextField
-            label={fr.auth.code}
-            inputMode="numeric"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="123456"
-            autoFocus
-            required
-          />
+          <CodeInput label={fr.auth.code} value={code} onChange={setCode} length={6} autoFocus />
           <div className={styles.meta}>
             <span className={styles.hint}>{fr.auth.codeHint}</span>
             <button

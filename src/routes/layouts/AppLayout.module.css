@@ -11,3 +11,12 @@
   flex-direction: column;
   height: 100%;
 }
+
+/* Zone des pages : garde le comportement d'origine (colonne flex pleine
+   hauteur) en laissant la place au lecteur en pied. */
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

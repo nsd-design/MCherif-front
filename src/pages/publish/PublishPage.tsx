@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -11,13 +11,13 @@ import { Card, CardTitle } from '../../components/Card'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
 import { TextareaField } from '../../components/TextareaField'
-import { SelectField } from '../../components/SelectField'
 import { Dropzone } from '../../components/Dropzone'
 import { ProgressSteps } from '../../components/ProgressSteps'
 import { ProgressBar } from '../../components/ProgressBar'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { Toggle } from '../../components/Toggle'
 import { Icon } from '../../components/Icon'
+import { PlayButton } from '../../components/PlayButton'
 import { PrayerStatusBadge } from '../../components/StatusBadge'
 import {
   createPrayer,
@@ -29,13 +29,14 @@ import {
 } from '../../api/prayers'
 import { dashboardKeys } from '../../api/dashboard'
 import { toast } from '../../store/toast'
+import { usePlayerStore, type PlaybackRequest } from '../../store/player'
 import { errorMessage, errorMessageFor } from '../../i18n/errors'
 import type { PrayerAccess } from '../../api/types'
 
 const schema = z.object({
   title: z.string().min(1, 'Le titre est requis').max(200),
+  // Saisie libre et facultative (le backend accepte un thème nul).
   theme: z.string().max(120).optional(),
-  language: z.string().max(30).optional(),
   recordedOn: z.string().optional(),
   description: z.string().max(500, '500 caractères maximum').optional(),
 })
@@ -60,11 +61,11 @@ export function PublishPage() {
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { title: '', theme: 'Foi', language: 'Français', recordedOn: '', description: '' },
+    defaultValues: { title: '', theme: '', recordedOn: '', description: '' },
   })
 
   const [prayerId, setPrayerId] = useState<string | null>(null)
-  const [fileName, setFileName] = useState<string | null>(null)
+  const [file, setFile] = useState<File | null>(null)
   const [access, setAccess] = useState<PrayerAccess>('PREMIUM')
   const [notify, setNotify] = useState(true)
   const [uploading, setUploading] = useState(false)
@@ -74,6 +75,30 @@ export function PublishPage() {
   const state = encoding.data?.state ?? 'UPLOADED'
   const progress = encoding.data?.progress ?? 0
   const isReady = state === 'READY'
+
+  // Écoute « avant traitement » : le fichier local, sans aller-retour serveur.
+  const localUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  const localRequest = useMemo<PlaybackRequest | null>(
+    () =>
+      file && localUrl
+        ? {
+            key: `local:${localUrl}`,
+            title: file.name,
+            variant: 'local',
+            load: () => Promise.resolve({ url: localUrl, kind: 'file' }),
+          }
+        : null,
+    [file, localUrl],
+  )
+  useEffect(() => {
+    if (!localUrl) return
+    return () => {
+      // Couper l'écoute de ce fichier avant de libérer son URL.
+      const { current, stop } = usePlayerStore.getState()
+      if (current?.key === `local:${localUrl}`) stop()
+      URL.revokeObjectURL(localUrl)
+    }
+  }, [localUrl])
 
   /** Crée le brouillon si nécessaire et renvoie son id. */
   async function ensureDraft(): Promise<string | null> {
@@ -86,8 +111,7 @@ export function PublishPage() {
     try {
       const created = await createPrayer({
         title: values.title,
-        theme: values.theme || undefined,
-        language: values.language || undefined,
+        theme: values.theme?.trim() || undefined,
         recordedOn: values.recordedOn || undefined,
         description: values.description || undefined,
         access,
@@ -101,13 +125,13 @@ export function PublishPage() {
     }
   }
 
-  async function handleFile(file: File) {
+  async function handleFile(picked: File) {
     const id = await ensureDraft()
     if (!id) return
-    setFileName(file.name)
+    setFile(picked)
     setUploading(true)
     try {
-      await uploadAudioFile(id, file)
+      await uploadAudioFile(id, picked)
       // Un job d'encodage vient d'apparaître : relance le sondage du tableau de
       // bord, qui s'arrête de lui-même quand il n'y a rien à surveiller.
       qc.invalidateQueries({ queryKey: dashboardKeys.all })
@@ -172,26 +196,63 @@ export function PublishPage() {
       />
       <PageBody tight>
         <div className={styles.columns}>
-          <div className={styles.left}>
+          <Card className={styles.infoCard}>
+            <CardTitle>Informations</CardTitle>
+            <TextField label="Titre" error={errors.title?.message} {...register('title')} />
+            <TextField
+              label="Thème"
+              placeholder="Facultatif — ex. Foi, Ramadan, Famille"
+              error={errors.theme?.message}
+              {...register('theme')}
+            />
+            <TextField label="Date d'enregistrement" type="date" {...register('recordedOn')} />
+            <TextareaField
+              label="Description courte"
+              error={errors.description?.message}
+              {...register('description')}
+            />
+            <div>
+              <div className={styles.coverLabel}>Pochette</div>
+              <div className={styles.coverCard}>
+                <img src="/cheick.jpeg" alt="" className={styles.coverImg} />
+                <div className={styles.coverInfo}>
+                  <div className={styles.coverTitle}>Photo par défaut</div>
+                  <div className={styles.coverSub}>Portrait du Cheick</div>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <div className={styles.side}>
             <Card>
               <CardTitle>Fichier audio</CardTitle>
               <div className={styles.dz}>
                 <Dropzone onFile={handleFile} />
               </div>
 
-              {fileName && (
+              {file && (
                 <div className={styles.fileCard}>
                   <div className={styles.fileHead}>
                     <span className={styles.fileIcon}>
                       <Icon name="audio" size={16} />
                     </span>
                     <div className={styles.fileInfo}>
-                      <div className={styles.fileName}>{fileName}</div>
+                      <div className={styles.fileName}>{file.name}</div>
                       <div className={styles.fileMeta}>
                         {uploading ? 'Téléversement…' : STATE_LABEL[state]}
                       </div>
                     </div>
                     <PrayerStatusBadge status={isReady ? 'PUBLISHED' : state === 'FAILED' ? 'FAILED' : 'ENCODING'} />
+                  </div>
+
+                  <div className={styles.listen}>
+                    {localRequest && (
+                      <PlayButton
+                        request={localRequest}
+                        label={`Écouter le fichier « ${file.name} » avant traitement`}
+                        text="Écouter l’original"
+                      />
+                    )}
                   </div>
 
                   <div className={styles.steps}>
@@ -234,49 +295,6 @@ export function PublishPage() {
               </div>
             </Card>
           </div>
-
-          <Card className={styles.infoCard}>
-            <CardTitle>Informations</CardTitle>
-            <TextField label="Titre" error={errors.title?.message} {...register('title')} />
-            <div className={styles.pair}>
-              <SelectField
-                label="Thème"
-                options={[
-                  { value: 'Foi', label: 'Foi' },
-                  { value: 'Ramadan', label: 'Ramadan' },
-                  { value: 'Famille', label: 'Famille' },
-                  { value: 'Zakat', label: 'Zakat' },
-                  { value: 'Aïd', label: 'Aïd' },
-                ]}
-                {...register('theme')}
-              />
-              <SelectField
-                label="Langue"
-                options={[
-                  { value: 'Français', label: 'Français' },
-                  { value: 'Soussou', label: 'Soussou' },
-                  { value: 'Peul', label: 'Peul' },
-                ]}
-                {...register('language')}
-              />
-            </div>
-            <TextField label="Date d'enregistrement" type="date" {...register('recordedOn')} />
-            <TextareaField
-              label="Description courte"
-              error={errors.description?.message}
-              {...register('description')}
-            />
-            <div>
-              <div className={styles.coverLabel}>Pochette</div>
-              <div className={styles.coverCard}>
-                <img src="/cheick.jpeg" alt="" className={styles.coverImg} />
-                <div className={styles.coverInfo}>
-                  <div className={styles.coverTitle}>Photo par défaut</div>
-                  <div className={styles.coverSub}>Portrait du Cheick</div>
-                </div>
-              </div>
-            </div>
-          </Card>
         </div>
       </PageBody>
     </>

@@ -71,6 +71,19 @@ export function formatDuration(totalSeconds: number): string {
   return `${hours}${NBSP}h${NBSP}${minutes.toString().padStart(2, '0')}`
 }
 
+/**
+ * Position de lecture façon lecteur audio : `0:07`, `12:05`, `1:02:03`.
+ * Valeurs non finies (durée inconnue d'un flux en cours de chargement) → `0:00`.
+ */
+export function formatClock(totalSeconds: number): string {
+  const safe = Number.isFinite(totalSeconds) && totalSeconds > 0 ? Math.floor(totalSeconds) : 0
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  const seconds = (safe % 60).toString().padStart(2, '0')
+  if (hours === 0) return `${minutes}:${seconds}`
+  return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds}`
+}
+
 /** "2026-07" -> "juil. 2026" (abrégé, pour l'axe du graphique). */
 export function formatMonth(isoMonth: string): string {
   const [year, month] = isoMonth.split('-')

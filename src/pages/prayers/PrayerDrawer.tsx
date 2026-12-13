@@ -44,7 +44,7 @@ export function PrayerDrawer({ prayerId, onClose }: PrayerDrawerProps) {
                   : prayer.recordedOn
                     ? `Enregistré le ${formatDateFr(prayer.recordedOn)}`
                     : 'Non publié'}{' '}
-                · {formatDuration(prayer.durationSec ?? 0)} · {prayer.language ?? '—'}
+                · {formatDuration(prayer.durationSec ?? 0)}
               </div>
             </div>
           </div>

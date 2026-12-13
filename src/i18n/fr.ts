@@ -11,7 +11,6 @@ export const fr = {
   nav: {
     dashboard: 'Tableau de bord',
     prayers: 'Prêches',
-    publish: 'Publication',
     users: 'Utilisateurs',
     payments: 'Abonnements',
     notifications: 'Notifications',

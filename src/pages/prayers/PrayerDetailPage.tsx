@@ -45,7 +45,7 @@ export function PrayerDetailPage() {
   const remove = useDeletePrayer()
 
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [form, setForm] = useState({ title: '', theme: '', language: '', description: '' })
+  const [form, setForm] = useState({ title: '', theme: '', description: '' })
   const [access, setAccessState] = useState<PrayerAccess>('PREMIUM')
 
   // Synchronise le formulaire quand un nouveau prêche est chargé (ajustement
@@ -56,7 +56,6 @@ export function PrayerDetailPage() {
     setForm({
       title: prayer.title ?? '',
       theme: prayer.theme ?? '',
-      language: prayer.language ?? '',
       description: prayer.description ?? '',
     })
     setAccessState(prayer.access ?? 'PREMIUM')
@@ -66,8 +65,7 @@ export function PrayerDetailPage() {
     try {
       await update.mutateAsync({
         title: form.title,
-        theme: form.theme || undefined,
-        language: form.language || undefined,
+        theme: form.theme.trim() || undefined,
         description: form.description || undefined,
       })
       if (prayer && access !== prayer.access) {
@@ -171,7 +169,7 @@ export function PrayerDetailPage() {
                     : prayer.recordedOn
                       ? `Enregistré le ${formatDateFr(prayer.recordedOn)}`
                       : 'Non publié'}{' '}
-                  · {formatDuration(prayer.durationSec ?? 0)} · {prayer.language ?? '—'}
+                  · {formatDuration(prayer.durationSec ?? 0)}
                 </div>
               </div>
               {prayer.status && <PrayerStatusBadge status={prayer.status} />}
@@ -191,11 +189,6 @@ export function PrayerDetailPage() {
                     label="Thème"
                     value={form.theme}
                     onChange={(e) => setForm((f) => ({ ...f, theme: e.target.value }))}
-                  />
-                  <TextField
-                    label="Langue"
-                    value={form.language}
-                    onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
                   />
                   <div className={styles.accessField}>
                     <span className={styles.accessLabel}>Accès</span>
