@@ -1,0 +1,45 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+
+.cells {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.cell {
+  width: 100%;
+  min-width: 0;
+  height: 56px;
+  box-sizing: border-box;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-field);
+  padding: 0;
+  text-align: center;
+  font-family: inherit;
+  font-size: var(--fs-stat);
+  font-weight: var(--fw-black);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  caret-color: var(--primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cell:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.cell:disabled {
+  opacity: 0.6;
+}

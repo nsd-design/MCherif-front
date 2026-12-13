@@ -91,6 +91,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/devices/{deviceId}/push-token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enregistre (ou reassigne) le jeton push FCM d'un appareil du compte courant. */
+        post: operations["registerPushToken"];
+        /** Desenregistre le jeton push FCM d'un appareil du compte courant. */
+        delete: operations["deregisterPushToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -392,7 +410,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Declenche l'envoi d'un lien de reinitialisation. 404 si l'email est inconnu. */
+        /** Declenche l'envoi d'un lien de reinitialisation. Reponse identique que le compte existe ou non ; 429 rate-limited au-dela du seuil (e-mail ou IP). */
         post: operations["forgot"];
         delete?: never;
         options?: never;
@@ -564,8 +582,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Référence du manifeste HLS du prêche (la clé se récupère via /key). */
+        /** URL signée et courte du manifeste HLS du prêche (la clé se récupère via /key). */
         get: operations["stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prayers/{id}/manifest.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifeste HLS du prêche, segments en URL signées (URL fournie par /stream). */
+        get: operations["manifest"];
         put?: never;
         post?: never;
         delete?: never;
@@ -600,6 +635,23 @@ export interface paths {
         };
         /** Historique des paiements du compte courant. */
         get: operations["history_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/files/**": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Objet media du stockage local, sur URL signee (exp + sig), requetes Range acceptees. */
+        get: operations["file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -727,6 +779,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/prayers/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** URL signée (15 min) du manifeste HLS chiffré, après traitement : segments et clé signés, sans jeton. */
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prayers/{id}/preview/manifest.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifeste HLS de prévisualisation (URL fournie par /preview). */
+        get: operations["manifest_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prayers/{id}/preview/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clé AES-128 brute de prévisualisation (URL signée insérée dans le manifeste). */
+        get: operations["key_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/prayers/{id}/encoding": {
         parameters: {
             query?: never;
@@ -736,6 +839,23 @@ export interface paths {
         };
         /** Etat du job d'encodage. */
         get: operations["encoding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/prayers/{id}/audio/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** URL signée (30 min) de l'audio original téléversé, avant traitement (requêtes Range acceptées). */
+        get: operations["source"];
         put?: never;
         post?: never;
         delete?: never;
@@ -925,8 +1045,12 @@ export interface components {
             /** @enum {string} */
             method?: "ORANGE_MONEY" | "MTN_MOMO" | "YMONEY" | "CARD";
             /** @enum {string} */
-            status?: "PENDING" | "SUCCESS" | "FAILED";
+            status?: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
             checkoutUrl?: string;
+        };
+        RegisterPushTokenRequest: {
+            token: string;
+            platform?: string;
         };
         RefreshRequest: {
             refreshToken: string;
@@ -1207,7 +1331,7 @@ export interface components {
             /** Format: int64 */
             amountGnf?: number;
             /** @enum {string} */
-            status?: "PENDING" | "SUCCESS" | "FAILED";
+            status?: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
             reference?: string;
         };
         MeResponse: {
@@ -1275,7 +1399,8 @@ export interface components {
             value?: number;
             /** Format: int64 */
             change?: number;
-            changeLabel?: string;
+            /** @enum {string} */
+            changeKind?: "THIS_MONTH" | "MONTH_OVER_MONTH" | "PERCENTAGE";
         };
         SubscriptionStatsResponse: {
             monthlyRevenueGnf?: components["schemas"]["MetricValue"];
@@ -1309,6 +1434,15 @@ export interface components {
             access?: "FREE" | "PREMIUM";
             /** Format: int64 */
             playCount?: number;
+            /** Format: date-time */
+            publishedAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        AdminPreviewResponse: {
+            manifestUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         EncodingStatusResponse: {
             /** @enum {string} */
@@ -1316,6 +1450,14 @@ export interface components {
             /** Format: int32 */
             progress?: number;
             message?: string;
+        };
+        AdminAudioSourceResponse: {
+            url: string;
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            /** Format: date-time */
+            expiresAt: string;
         };
         /** @description Reponse paginee standard */
         PageResponsePaymentListItem: {
@@ -1339,7 +1481,7 @@ export interface components {
             /** Format: int64 */
             amountGnf?: number;
             /** @enum {string} */
-            status?: "PENDING" | "SUCCESS" | "FAILED";
+            status?: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
             reference?: string;
         };
         StreamingResponseBody: unknown;
@@ -1546,6 +1688,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["CheckoutResponse"];
                 };
+            };
+        };
+    };
+    registerPushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterPushTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deregisterPushToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deviceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2365,6 +2551,31 @@ export interface operations {
             };
         };
     };
+    manifest: {
+        parameters: {
+            query?: {
+                exp?: number;
+                sig?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     key: {
         parameters: {
             query: {
@@ -2407,6 +2618,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponsePaymentHistoryItem"];
+                };
+            };
+        };
+    };
+    file: {
+        parameters: {
+            query?: {
+                exp?: number;
+                sig?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -2563,6 +2797,78 @@ export interface operations {
             };
         };
     };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminPreviewResponse"];
+                };
+            };
+        };
+    };
+    manifest_1: {
+        parameters: {
+            query?: {
+                exp?: number;
+                sig?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    key_1: {
+        parameters: {
+            query?: {
+                exp?: number;
+                sig?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     encoding: {
         parameters: {
             query?: never;
@@ -2585,13 +2891,35 @@ export interface operations {
             };
         };
     };
+    source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminAudioSourceResponse"];
+                };
+            };
+        };
+    };
     list_3: {
         parameters: {
             query: {
                 from?: string;
                 to?: string;
                 method?: "ORANGE_MONEY" | "MTN_MOMO" | "YMONEY" | "CARD";
-                status?: "PENDING" | "SUCCESS" | "FAILED";
+                status?: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
                 pageable: components["schemas"]["Pageable"];
             };
             header?: never;
@@ -2618,7 +2946,7 @@ export interface operations {
                 from?: string;
                 to?: string;
                 method?: "ORANGE_MONEY" | "MTN_MOMO" | "YMONEY" | "CARD";
-                status?: "PENDING" | "SUCCESS" | "FAILED";
+                status?: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
             };
             header?: never;
             path?: never;

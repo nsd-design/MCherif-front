@@ -24,13 +24,14 @@ import {
   faTrashCan,
   faXmark,
   faLock,
+  faPlay,
+  faPause,
 } from '@fortawesome/free-solid-svg-icons'
 import { faEye, faEyeSlash } from '@fortawesome/free-regular-svg-icons'
 
 export type IconName =
   | 'dashboard'
   | 'prayers'
-  | 'publish'
   | 'users'
   | 'payments'
   | 'notifications'
@@ -50,6 +51,8 @@ export type IconName =
   | 'eyeOff'
   | 'edit'
   | 'delete'
+  | 'play'
+  | 'pause'
 
 /*
  * `close`/`lock` visés en Regular à l'origine (indicateurs passifs) : absents
@@ -59,7 +62,6 @@ export type IconName =
 const ICONS: Record<IconName, IconDefinition> = {
   dashboard: faGaugeHigh,
   prayers: faMusic,
-  publish: faUpload,
   users: faUsers,
   payments: faCreditCard,
   notifications: faBell,
@@ -79,6 +81,8 @@ const ICONS: Record<IconName, IconDefinition> = {
   eyeOff: faEyeSlash,
   edit: faPenToSquare,
   delete: faTrashCan,
+  play: faPlay,
+  pause: faPause,
 }
 
 interface IconProps {

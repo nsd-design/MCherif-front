@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ADMIN_EMAIL, mockApi, replies } from './support/mockApi'
+import { fillTwoFaCode, twoFaGroup } from './support/twoFa'
 
 async function fillCredentials(page: import('@playwright/test').Page) {
   await page.getByLabel('Adresse e-mail').fill(ADMIN_EMAIL)
@@ -21,7 +22,7 @@ test.describe('connexion', () => {
 
     await fillCredentials(page)
     await expect(page.getByText('Vérification en deux étapes')).toBeVisible()
-    await page.getByLabel('Code de vérification').fill('123456')
+    await fillTwoFaCode(page, '123456')
     await page.getByRole('button', { name: 'Vérifier' }).click()
 
     await expect(page).toHaveURL('/abonnements')
@@ -45,10 +46,10 @@ test.describe('connexion', () => {
     })
     await page.goto('/connexion')
     await fillCredentials(page)
-    await page.getByLabel('Code de vérification').fill('000000')
+    await fillTwoFaCode(page, '000000')
     await page.getByRole('button', { name: 'Vérifier' }).click()
     await expect(page.getByText(/code invalide|incorrect|expiré/i)).toBeVisible()
-    await expect(page.getByLabel('Code de vérification')).toBeVisible()
+    await expect(twoFaGroup(page)).toBeVisible()
   })
 
   test('la session survit au rechargement (cookie de refresh)', async ({ page }) => {

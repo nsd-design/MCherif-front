@@ -10,6 +10,8 @@ import { DataTable } from '../../components/DataTable'
 import { Pagination } from '../../components/Pagination'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
+import { PlayButton } from '../../components/PlayButton'
+import { defaultPlayback } from '../../lib/prayerPlayback'
 import { PrayerStatusBadge, AccessBadge } from '../../components/StatusBadge'
 import { textColumn, dateColumn, badgeColumn } from '../../components/columns'
 import { SkeletonRows } from '../../components/Skeleton'
@@ -91,11 +93,25 @@ export function PrayersListPage() {
         id: 'cover',
         header: () => '',
         size: 56,
-        cell: () => (
-          <span className={styles.cover}>
-            <Icon name="audio" size={16} />
-          </span>
-        ),
+        // Lecture directe depuis la liste : version diffusée si publiée,
+        // sinon l'original (le clic n'ouvre pas le tiroir).
+        cell: ({ row }) => {
+          const { id, title, status } = row.original
+          if (!id) {
+            return (
+              <span className={styles.cover}>
+                <Icon name="audio" size={16} />
+              </span>
+            )
+          }
+          const published = status === 'PUBLISHED'
+          return (
+            <PlayButton
+              request={defaultPlayback(id, title, status)}
+              label={`Écouter ${published ? 'la version diffusée' : 'l’original'} de « ${title ?? 'Sans titre'} »`}
+            />
+          )
+        },
       },
       {
         accessorKey: 'title',

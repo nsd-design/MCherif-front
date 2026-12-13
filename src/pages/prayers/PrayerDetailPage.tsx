@@ -25,6 +25,7 @@ import { toast } from '../../store/toast'
 import { errorMessage, errorMessageFor } from '../../i18n/errors'
 import { formatDateFr, formatDuration, formatNumber } from '../../lib/format'
 import type { PrayerAccess } from '../../api/types'
+import { PrayerListenButtons } from './PrayerListenButtons'
 
 function licenceLabel(days?: number): string {
   if (!days) return '—'
@@ -45,7 +46,7 @@ export function PrayerDetailPage() {
   const remove = useDeletePrayer()
 
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [form, setForm] = useState({ title: '', theme: '', language: '', description: '' })
+  const [form, setForm] = useState({ title: '', theme: '', description: '' })
   const [access, setAccessState] = useState<PrayerAccess>('PREMIUM')
 
   // Synchronise le formulaire quand un nouveau prêche est chargé (ajustement
@@ -56,7 +57,6 @@ export function PrayerDetailPage() {
     setForm({
       title: prayer.title ?? '',
       theme: prayer.theme ?? '',
-      language: prayer.language ?? '',
       description: prayer.description ?? '',
     })
     setAccessState(prayer.access ?? 'PREMIUM')
@@ -66,8 +66,7 @@ export function PrayerDetailPage() {
     try {
       await update.mutateAsync({
         title: form.title,
-        theme: form.theme || undefined,
-        language: form.language || undefined,
+        theme: form.theme.trim() || undefined,
         description: form.description || undefined,
       })
       if (prayer && access !== prayer.access) {
@@ -171,8 +170,13 @@ export function PrayerDetailPage() {
                     : prayer.recordedOn
                       ? `Enregistré le ${formatDateFr(prayer.recordedOn)}`
                       : 'Non publié'}{' '}
-                  · {formatDuration(prayer.durationSec ?? 0)} · {prayer.language ?? '—'}
+                  · {formatDuration(prayer.durationSec ?? 0)}
                 </div>
+                {prayer.id && (
+                  <div className={styles.headerListen}>
+                    <PrayerListenButtons id={prayer.id} title={prayer.title} status={prayer.status} />
+                  </div>
+                )}
               </div>
               {prayer.status && <PrayerStatusBadge status={prayer.status} />}
               {prayer.access && <AccessBadge access={prayer.access} />}
@@ -191,11 +195,6 @@ export function PrayerDetailPage() {
                     label="Thème"
                     value={form.theme}
                     onChange={(e) => setForm((f) => ({ ...f, theme: e.target.value }))}
-                  />
-                  <TextField
-                    label="Langue"
-                    value={form.language}
-                    onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
                   />
                   <div className={styles.accessField}>
                     <span className={styles.accessLabel}>Accès</span>

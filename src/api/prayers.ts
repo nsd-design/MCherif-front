@@ -3,7 +3,7 @@
  * client typé `api`. Invalidation du cache après chaque mutation.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, unwrap } from './http'
+import { api, resolveMediaUrl, unwrap } from './http'
 import { dashboardKeys } from './dashboard'
 import type {
   CreatePrayerRequest,
@@ -12,6 +12,7 @@ import type {
   PrayerStatus,
   UpdatePrayerRequest,
 } from './types'
+import type { PlayableSource } from '../store/player'
 
 export interface PrayerFilters {
   status?: PrayerStatus
@@ -87,6 +88,29 @@ export async function publishPrayerById(id: string, notify: boolean) {
       body: { notify },
     }),
   )
+}
+
+/*
+ * Écoute admin. Impératif et sans cache : les URL renvoyées sont signées et
+ * expirent (30 min pour l'original, 15 min pour la version chiffrée) — on les
+ * redemande à chaque lecture. Erreurs : 404 `audio-missing`, 409
+ * `audio-not-ready`, 403 `forbidden` (URL échue).
+ */
+
+/** Original téléversé, avant traitement (lisible directement dans <audio>). */
+export async function fetchSourceAudio(id: string): Promise<PlayableSource> {
+  const res = unwrap(
+    await api.GET('/api/v1/admin/prayers/{id}/audio/source', { params: { path: { id } } }),
+  )
+  return { url: resolveMediaUrl(res.url), kind: 'file' }
+}
+
+/** Manifeste HLS chiffré, après traitement (segments et clé déjà signés). */
+export async function fetchPreviewAudio(id: string): Promise<PlayableSource> {
+  const res = unwrap(
+    await api.GET('/api/v1/admin/prayers/{id}/preview', { params: { path: { id } } }),
+  )
+  return { url: resolveMediaUrl(res.manifestUrl), kind: 'hls' }
 }
 
 export function usePrayers(filters: PrayerFilters) {

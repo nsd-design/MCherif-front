@@ -1,0 +1,64 @@
+.round {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: none;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.round:hover:not(:disabled),
+.round[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.withText {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px 14px 8px 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-cell);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.withText:hover:not(:disabled),
+.withText[aria-pressed='true'] {
+  border-color: var(--primary);
+}
+
+.iconBubble {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.round:disabled,
+.withText:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.round:focus-visible,
+.withText:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

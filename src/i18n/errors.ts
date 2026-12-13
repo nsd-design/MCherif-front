@@ -22,6 +22,9 @@ const MESSAGES: Record<string, string> = {
   'rate-limited': 'Trop de tentatives. Réessayez dans quelques minutes.',
   'external-dependency': 'Un service externe est indisponible. Réessayez plus tard.',
   internal: 'Une erreur est survenue. Réessayez.',
+  // Lecture audio admin (avant / après traitement).
+  'audio-missing': 'Aucun fichier audio n’a été téléversé pour ce prêche.',
+  'audio-not-ready': 'La version chiffrée n’est pas encore prête : l’encodage est en cours.',
 }
 
 const GENERIC = 'Une erreur est survenue. Réessayez.'

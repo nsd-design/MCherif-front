@@ -5,6 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 import { JWT, mockApi, replies, watchPageErrors } from './support/mockApi'
+import { fillTwoFaCode } from './support/twoFa'
 
 declare global {
   interface Window {
@@ -85,7 +86,7 @@ test.describe('jetons et données au repos', () => {
     await page.getByLabel('Adresse e-mail').fill('admin@exemple.test')
     await page.getByLabel('Mot de passe', { exact: true }).fill('S3cret!Passw0rd')
     await page.getByRole('button', { name: 'Se connecter' }).click()
-    await page.getByLabel('Code de vérification').fill('123456')
+    await fillTwoFaCode(page, '123456')
     await page.getByRole('button', { name: 'Vérifier' }).click()
     await expect(page).toHaveURL('/tableau-de-bord')
 

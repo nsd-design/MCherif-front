@@ -31,6 +31,8 @@ export type UploadResponse = S['UploadResponse']
 export type EncodingStatusResponse = S['EncodingStatusResponse']
 export type PrayerStatsResponse = S['PrayerStatsResponse']
 export type ProtectionInfo = S['ProtectionInfo']
+export type AdminAudioSourceResponse = S['AdminAudioSourceResponse']
+export type AdminPreviewResponse = S['AdminPreviewResponse']
 
 // ─── Utilisateurs ──────────────────────────────────────────────────────────
 export type UserListItem = S['UserListItem']
