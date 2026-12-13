@@ -4,6 +4,7 @@
  * Recette alignée sur le job « Parcours e2e » du repo backend.
  */
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
+import { fillTwoFaCode, twoFaGroup } from '../support/twoFa'
 
 export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@mohamedcherif.com'
 export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? 'ChangeMe!2026'
@@ -39,8 +40,8 @@ export async function loginThroughUi(page: Page, request: APIRequestContext) {
   await page.getByLabel('Adresse e-mail').fill(ADMIN_EMAIL)
   await page.getByLabel('Mot de passe', { exact: true }).fill(ADMIN_PASSWORD)
   await page.getByRole('button', { name: 'Se connecter' }).click()
-  await expect(page.getByLabel('Code de vérification')).toBeVisible()
-  await page.getByLabel('Code de vérification').fill(await readTwoFaCode(request))
+  await expect(twoFaGroup(page)).toBeVisible()
+  await fillTwoFaCode(page, await readTwoFaCode(request))
   await page.getByRole('button', { name: 'Vérifier' }).click()
   await expect(page).toHaveURL('/tableau-de-bord')
 }
