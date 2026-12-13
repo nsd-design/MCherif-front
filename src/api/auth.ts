@@ -2,7 +2,7 @@
  * Appels d'authentification. login/verify/refresh/logout/forgot/reset.
  * Ne jamais logger mot de passe, code 2FA ni jetons.
  */
-import { API_PREFIX, API_ORIGIN, api, unwrap } from './http'
+import { API_PREFIX, API_ORIGIN, ApiError, api, unwrap } from './http'
 import { clearTokens, getAccessToken, setTokens } from './tokenStore'
 import { toast } from '../store/toast'
 import type { AdminSummary, TokenResponse } from './types'
@@ -61,7 +61,8 @@ export async function verify(email: string, code: string): Promise<TokenResponse
   const tokens = unwrap(
     await api.POST('/api/v1/admin/auth/verify', { body: { email, code } }),
   )
-  setTokens(tokens)
+  // Jeton non conforme (pas un JWT) : on refuse d'ouvrir une session bancale.
+  if (!setTokens(tokens)) throw new ApiError({ status: 502, code: 'malformed' })
   rememberEmail(email)
   return tokens
 }

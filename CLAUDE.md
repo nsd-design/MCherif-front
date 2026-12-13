@@ -56,9 +56,17 @@ Les 9 écrans sont **entièrement implémentés** (thème clair **et** sombre) e
 
 **Structure réelle notable** (au-delà de §4) : `src/store/` (auth + toast Zustand), `src/routes/layouts/` (AppLayout/AuthLayout), `src/api/` (client `http.ts`, `tokenStore.ts`, `types.ts`, `generated/`, un module par ressource). Composants transverses clés : `DataTable` (TanStack Table), `StatusBadge`/`PaymentBadge` (typés par domaine, libellés via `i18n/enums`), `SegmentedControl`, `Dropzone` + `ProgressSteps`, `Drawer`, `Modal`/`ConfirmModal`, `Toaster`, `ErrorState`, `RevenueChart` (Recharts, couleurs depuis `tokens.ts` selon le thème courant).
 
-**Commandes réellement définies** (`package.json`) : `pnpm dev` · `pnpm build` (`tsc -b && vite build`) · `pnpm preview` · `pnpm typecheck` (`tsc --noEmit -p tsconfig.app.json`) · `pnpm lint` (ESLint **+** stylelint des `.module.css`) · `pnpm gen:api`.
+**Commandes réellement définies** (`package.json`) : `pnpm dev` · `pnpm build` (`tsc -b && vite build`) · `pnpm preview` · `pnpm typecheck` (app **+** configs **+** `tsconfig.e2e.json`) · `pnpm lint` (ESLint **+** stylelint des `.module.css`) · `pnpm test` / `test:coverage` / `test:security` (Vitest) · `pnpm test:e2e` (Playwright) · `pnpm check:build` (contrôle de sécurité de `dist/`) · `pnpm gen:api`.
 
-**Il n'y a aucune infrastructure de test.** Pas de script `test`, pas de Vitest ni de Testing Library dans les dépendances (§3 et §10 les listent comme *cible*, pas comme existant). Avant d'écrire un test, il faut d'abord installer et configurer le harnais. **La vérification courante est donc `pnpm typecheck && pnpm lint`** — les deux passent actuellement (un seul warning connu et sans gravité : `react-hooks/incompatible-library` sur `useReactTable` dans `DataTable.tsx`).
+**Tests et CI.**
+- **Unitaires** : Vitest + Testing Library + **MSW** (`src/test/setup.ts`, `onUnhandledRequest: 'error'` : tout appel non simulé échoue). Fichiers `src/**/*.test.ts(x)` ; données partagées dans `src/test/fixtures.ts` (JWT factices, charges XSS/SQLi). Couverture v8 avec **seuils plancher** sur `http.ts`, `tokenStore.ts`, `store/auth.ts` (`vitest.config.ts`) — à relever, jamais à baisser.
+- **Sécurité** (`src/security/*.security.test.ts`) : XSS (rendu texte, jamais de `detail`), injection (paramètres encodés, chemin confiné), jeton **expiré** (refresh *avant* envoi) et **non conforme** (`isWellFormedToken` : forme JWT exigée, sinon pas de session), aucune donnée sensible en stockage/console.
+- **E2E Playwright** (`e2e/`) sur le **build de prod** (`vite preview`, port 4173) : projet `mocked` (API simulée par `e2e/support/mockApi.ts`, Google Fonts stubbé → hermétique) et projet `full-stack` (`E2E_FULL_STACK=1`, vrai backend + Mailpit pour le code 2FA). Installer le navigateur une fois : `pnpm exec playwright install chromium`. Les e2e sont sensibles à la charge machine (timeouts de `load`) : un échec local sous forte charge n'est pas forcément un défaut.
+- **CSP** injectée dans `index.html` **au build uniquement** (plugin dans `vite.config.ts`) : `script-src 'self'` — aucun script inline ni distant. Toute nouvelle origine (CDN, API distante) doit y être ajoutée.
+- **ESLint sécurité** : `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML`, `insertAdjacentHTML`, `eval`/`new Function`, et `setItem('…token…')` sont bloquants.
+- **CI GitHub Actions** : `.github/workflows/ci.yml` (typecheck+lint, unitaires+couverture, sécurité = tests + `pnpm audit --prod` + Trivy vulnérabilités/secrets, build + `check:build`, e2e mocked), `codeql.yml` (SAST `security-extended`), `e2e-full-stack.yml` (backend privé cloné via le secret **`BACKEND_REPO_TOKEN`** ; sans lui le job s'arrête avec un avertissement). Dependabot hebdomadaire vers `devolop`.
+
+**Vérification avant de rendre un changement : `pnpm typecheck && pnpm lint && pnpm test`** (+ `pnpm test:e2e` si l'UI ou l'auth change). Un seul warning lint connu et sans gravité : `react-hooks/incompatible-library` sur `useReactTable` dans `DataTable.tsx`.
 
 `tsconfig.app.json` active `noUnusedLocals`/`noUnusedParameters` — pas d'import ni de variable inutilisés, sinon le build casse.
 
@@ -98,7 +106,7 @@ Interface web d'administration (desktop) permettant à l'équipe Mohamed Chérif
 | Graphiques | **Recharts** (courbe revenus du dashboard) |
 | Styling | **Tokens en variables CSS** + **CSS Modules** ; `ThemeProvider` clair/sombre via `data-theme` |
 | Polices | **Manrope** (self-host ou Google Fonts) |
-| Tests | **Vitest** + React Testing Library ; (option **Playwright** pour l'e2e) — **cible, rien d'installé à ce jour (§0)** |
+| Tests | **Vitest** + React Testing Library + MSW ; **Playwright** pour l'e2e — **en place (§0)** |
 | Qualité | ESLint (règle anti-couleur-en-dur) + Prettier + `tsc --noEmit` |
 
 ## 4. Structure du repo (cible)
@@ -178,11 +186,14 @@ pnpm dev               # serveur de dev Vite (5173) + proxy /api vers le backend
 pnpm typecheck         # tsc --noEmit -p tsconfig.app.json
 pnpm lint              # ESLint (anti-hex) + stylelint des *.module.css
 pnpm build             # tsc -b && vite build
+pnpm test              # Vitest (unitaires + sécurité) ; test:coverage, test:security
+pnpm test:e2e          # Playwright sur le build de prod (projet mocked par défaut)
+pnpm check:build       # contrôle de sécurité de dist/ (source maps, secrets, http://, CSP)
 pnpm preview           # sert le build de production
 pnpm gen:api           # types OpenAPI — CASSÉ sous Windows, voir §0 pour la commande de repli
 ```
 
-**Vérification avant de rendre un changement : `pnpm typecheck && pnpm lint`.** `pnpm test` n'existe pas (aucun harnais de test installé — voir §0) ; ne pas l'invoquer ni prétendre l'avoir lancé.
+**Vérification avant de rendre un changement : `pnpm typecheck && pnpm lint && pnpm test`.** Voir §0 « Tests et CI » pour les e2e et le contrôle du build.
 
 ## 11. À faire / À éviter
 
