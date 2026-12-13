@@ -98,7 +98,8 @@ jobs:
       - name: Secrets commités dans le dépôt
         run: >-
           docker run --rm -v "$PWD:/scan" ${{ env.TRIVY_IMAGE }}
-          fs --scanners secret --skip-dirs /scan/node_modules --exit-code 1 /scan
+          fs --scanners secret --secret-config /scan/trivy-secret.yaml
+          --skip-dirs /scan/node_modules --exit-code 1 /scan
 
   build:
     name: Build de production et contrôle de sécurité
