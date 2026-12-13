@@ -10,6 +10,16 @@ name: E2E full-stack
 on:
   push:
     branches: [main, devolop]
+  # Sur PR, seulement quand le contrat avec le backend peut être affecté.
+  pull_request:
+    paths:
+      - 'src/api/**'
+      - 'src/store/**'
+      - 'src/pages/auth/**'
+      - 'e2e/**'
+      - 'playwright.config.ts'
+      - 'vite.config.ts'
+      - '.github/workflows/e2e-full-stack.yml'
   schedule:
     - cron: '0 2 * * *' # chaque nuit : détecte une dérive de contrat avec le backend
   workflow_dispatch:
