@@ -1,0 +1,35 @@
+# Analyse statique de sécurité (SAST) : XSS, injections, redirections ouvertes,
+# fuites de données sensibles… Résultats dans l'onglet Security > Code scanning.
+name: CodeQL
+
+on:
+  push:
+    branches: [main, devolop]
+  pull_request:
+  schedule:
+    - cron: '23 3 * * 1' # chaque lundi, pour les nouvelles règles publiées
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    name: CodeQL (JavaScript / TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - src/api/generated
+              - e2e
+              - '**/*.test.ts'
+              - '**/*.test.tsx'
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

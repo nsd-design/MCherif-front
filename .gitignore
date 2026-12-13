@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Variables d'environnement (garder .env.example versionné)
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -25,3 +30,8 @@ dist-ssr
 
 # Fichier de Design créer par Claude Design
 MCherif-Design-backend.zip
+# Rapports de tests
+coverage
+playwright-report
+test-results
+blob-report

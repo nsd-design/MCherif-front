@@ -14,19 +14,19 @@
 .cover {
   width: 36px;
   height: 36px;
-  border-radius: var(--r-sm);
-  object-fit: cover;
-  display: block;
+  border-radius: var(--r-thumb);
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .title {
   font-size: 13.5px;
   font-weight: var(--fw-bold);
   color: var(--text);
-}
-
-.muted {
-  color: var(--text-muted);
 }
 
 .plays {
@@ -36,6 +36,30 @@
 
 .actions {
   display: inline-flex;
+  gap: 4px;
+}
+
+.actionBtn {
+  background: transparent;
+  border: none;
   color: var(--text-faint);
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--r-sm);
   cursor: pointer;
+}
+
+.actionBtn:hover {
+  color: var(--primary);
+}
+
+.actionBtn.danger:hover {
+  color: var(--danger);
+}
+
+.empty {
+  padding: var(--sp-8);
+  text-align: center;
+  font-size: var(--fs-cell);
+  color: var(--text-muted);
 }

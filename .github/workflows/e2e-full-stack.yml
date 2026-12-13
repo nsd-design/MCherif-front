@@ -1,0 +1,155 @@
+# E2E contre le VRAI backend (Spring Boot + Postgres + Redis + Mailpit).
+# Recette alignée sur le job « Parcours e2e » du repo backend
+# (nsd-design/Mohamed-Cherif-back, .github/workflows/ci.yml).
+#
+# Le backend est un dépôt PRIVÉ : ce workflow exige le secret
+# BACKEND_REPO_TOKEN (jeton fine-grained, accès « Contents: Read-only » au seul
+# dépôt backend). Sans lui, le job s'arrête proprement avec un avertissement.
+name: E2E full-stack
+
+on:
+  push:
+    branches: [main, devolop]
+  # Sur PR, seulement quand le contrat avec le backend peut être affecté.
+  pull_request:
+    paths:
+      - 'src/api/**'
+      - 'src/store/**'
+      - 'src/pages/auth/**'
+      - 'e2e/**'
+      - 'playwright.config.ts'
+      - 'vite.config.ts'
+      - '.github/workflows/e2e-full-stack.yml'
+  schedule:
+    - cron: '0 2 * * *' # chaque nuit : détecte une dérive de contrat avec le backend
+  workflow_dispatch:
+    inputs:
+      backend_ref:
+        description: Branche, tag ou commit du backend à tester
+        default: develop
+
+concurrency:
+  group: e2e-full-stack-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  JAVA_VERSION: '21'
+
+jobs:
+  full-stack:
+    name: Parcours e2e (front build + backend réel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: mc
+          POSTGRES_USER: mc
+          POSTGRES_PASSWORD: e2e-only-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U mc -d mc"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ['1025:1025', '8025:8025']
+    env:
+      HAS_BACKEND_TOKEN: ${{ secrets.BACKEND_REPO_TOKEN != '' }}
+      # Backend — profil dev : admin seedé, SMTP Mailpit sur localhost:1025.
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/mc
+      POSTGRES_USER: mc
+      POSTGRES_PASSWORD: e2e-only-password
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+      APP_COOKIE_SECURE: 'false' # HTTP en CI
+      ADMIN_WEB_ORIGIN: http://localhost:4173
+      # Front — le proxy de `vite preview` relaie /api vers le backend.
+      VITE_API_PROXY_TARGET: http://localhost:8080
+      MAILPIT_URL: http://localhost:8025
+    steps:
+      - name: Secret BACKEND_REPO_TOKEN absent
+        if: env.HAS_BACKEND_TOKEN != 'true'
+        run: echo "::warning::BACKEND_REPO_TOKEN non configuré — e2e full-stack ignoré."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+      - name: Checkout du backend
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: nsd-design/Mohamed-Cherif-back
+          ref: ${{ inputs.backend_ref || 'develop' }}
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          path: backend
+
+      - uses: actions/setup-java@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        with:
+          build-root-directory: backend
+      - name: Construction et démarrage de l'API
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        working-directory: backend
+        run: |
+          ./gradlew bootJar
+          nohup java -jar build/libs/*-SNAPSHOT.jar > ../api.log 2>&1 &
+
+      - uses: pnpm/action-setup@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - if: env.HAS_BACKEND_TOKEN == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: env.HAS_BACKEND_TOKEN == 'true'
+        run: pnpm build
+      - name: Navigateur Chromium
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Attente de l'API
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        run: |
+          for _ in $(seq 1 90); do
+            curl -fs http://localhost:8080/actuator/health | grep -q '"UP"' && exit 0
+            sleep 2
+          done
+          echo "L'API n'a pas démarré"; tail -n 200 api.log; exit 1
+
+      - name: E2E full-stack
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        run: pnpm test:e2e --project=full-stack
+        env:
+          E2E_FULL_STACK: '1'
+          E2E_SKIP_BUILD: '1'
+
+      - name: Journal de l'API
+        if: failure() && env.HAS_BACKEND_TOKEN == 'true'
+        run: tail -n 200 api.log
+      - uses: actions/upload-artifact@v4
+        if: failure() && env.HAS_BACKEND_TOKEN == 'true'
+        with:
+          name: playwright-report-full-stack
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

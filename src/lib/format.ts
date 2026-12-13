@@ -2,6 +2,7 @@
  * Formatage FR : montants GNF (espace insécable), dates en toutes lettres,
  * durées. Toute donnée affichée passe par ces helpers.
  */
+import type { MetricValue } from '../api/types'
 
 const NBSP = ' ' // espace insécable (séparateur de milliers, avant l'unité)
 
@@ -68,4 +69,29 @@ export function formatDuration(totalSeconds: number): string {
   const minutes = totalMinutes % 60
   if (hours === 0) return `${minutes}${NBSP}min`
   return `${hours}${NBSP}h${NBSP}${minutes.toString().padStart(2, '0')}`
+}
+
+/** "2026-07" -> "juil. 2026" (abrégé, pour l'axe du graphique). */
+export function formatMonth(isoMonth: string): string {
+  const [year, month] = isoMonth.split('-')
+  const idx = Number(month) - 1
+  if (Number.isNaN(idx) || idx < 0 || idx > 11) return isoMonth
+  return `${MONTHS_SHORT[idx]} ${year}`
+}
+
+/** Signe FR d'une variation numérique : 312 -> "+312", -5 -> "−5". */
+export function formatSignedNumber(value: number): string {
+  if (value > 0) return `+${formatNumber(value)}`
+  if (value < 0) return `−${formatNumber(Math.abs(value))}`
+  return formatNumber(value)
+}
+
+/*
+ * Variation affichée sous un StatCard (ex. "+2 ce mois"). Le serveur renvoie
+ * déjà `changeLabel` avec la valeur signée intégrée : correctif provisoire en
+ * attendant un futur DTO `changeKind` côté backend, ne PAS re-préfixer avec
+ * `formatSignedNumber(m.change)` sous peine de doublon ("+2 +2 ce mois").
+ */
+export function changeText(m?: MetricValue): string {
+  return m?.changeLabel ?? ''
 }
