@@ -100,11 +100,23 @@ export function formatSignedNumber(value: number): string {
 }
 
 /*
- * Variation affichée sous un StatCard (ex. "+2 ce mois"). Le serveur renvoie
- * déjà `changeLabel` avec la valeur signée intégrée : correctif provisoire en
- * attendant un futur DTO `changeKind` côté backend, ne PAS re-préfixer avec
- * `formatSignedNumber(m.change)` sous peine de doublon ("+2 +2 ce mois").
+ * Variation affichée sous un StatCard, composée à partir du code serveur
+ * `changeKind` (le backend ne renvoie plus de libellé) :
+ * - THIS_MONTH : nouveaux éléments du mois → "+42 ce mois"
+ * - MONTH_OVER_MONTH : écart avec le mois précédent → "+5 000 vs mois dernier"
+ * - PERCENTAGE : variation en points d'un taux → "+3 pts" (rien si nulle)
  */
 export function changeText(m?: MetricValue): string {
-  return m?.changeLabel ?? ''
+  if (m?.change == null || !m.changeKind) return ''
+  const signed = formatSignedNumber(m.change)
+  switch (m.changeKind) {
+    case 'THIS_MONTH':
+      return `${signed}${NBSP}ce mois`
+    case 'MONTH_OVER_MONTH':
+      return `${signed}${NBSP}vs mois dernier`
+    case 'PERCENTAGE':
+      return m.change === 0 ? '' : `${signed}${NBSP}pts`
+    default:
+      return ''
+  }
 }

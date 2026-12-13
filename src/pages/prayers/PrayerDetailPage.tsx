@@ -25,6 +25,7 @@ import { toast } from '../../store/toast'
 import { errorMessage, errorMessageFor } from '../../i18n/errors'
 import { formatDateFr, formatDuration, formatNumber } from '../../lib/format'
 import type { PrayerAccess } from '../../api/types'
+import { PrayerListenButtons } from './PrayerListenButtons'
 
 function licenceLabel(days?: number): string {
   if (!days) return '—'
@@ -171,6 +172,11 @@ export function PrayerDetailPage() {
                       : 'Non publié'}{' '}
                   · {formatDuration(prayer.durationSec ?? 0)}
                 </div>
+                {prayer.id && (
+                  <div className={styles.headerListen}>
+                    <PrayerListenButtons id={prayer.id} title={prayer.title} status={prayer.status} />
+                  </div>
+                )}
               </div>
               {prayer.status && <PrayerStatusBadge status={prayer.status} />}
               {prayer.access && <AccessBadge access={prayer.access} />}

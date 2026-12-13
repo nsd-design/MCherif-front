@@ -5,6 +5,7 @@ import { PrayerStatusBadge, AccessBadge } from '../../components/StatusBadge'
 import { SkeletonRows } from '../../components/Skeleton'
 import { ErrorState } from '../../components/ErrorState'
 import { usePrayer } from '../../api/prayers'
+import { PrayerListenButtons } from './PrayerListenButtons'
 import { formatDateFr, formatDuration, formatNumber } from '../../lib/format'
 
 interface PrayerDrawerProps {
@@ -53,6 +54,15 @@ export function PrayerDrawer({ prayerId, onClose }: PrayerDrawerProps) {
             {prayer.status && <PrayerStatusBadge status={prayer.status} />}
             {prayer.access && <AccessBadge access={prayer.access} />}
           </div>
+
+          {prayer.id && (
+            <>
+              <div className={styles.sectionLabel}>ÉCOUTE</div>
+              <div className={styles.listen}>
+                <PrayerListenButtons id={prayer.id} title={prayer.title} status={prayer.status} />
+              </div>
+            </>
+          )}
 
           <div className={styles.sectionLabel}>ÉTAT DRM</div>
           <dl className={styles.drmList}>

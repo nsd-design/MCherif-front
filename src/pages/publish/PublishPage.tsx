@@ -18,6 +18,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { Toggle } from '../../components/Toggle'
 import { Icon } from '../../components/Icon'
 import { PlayButton } from '../../components/PlayButton'
+import { PrayerListenButtons } from '../prayers/PrayerListenButtons'
 import { PrayerStatusBadge } from '../../components/StatusBadge'
 import {
   createPrayer,
@@ -251,6 +252,14 @@ export function PublishPage() {
                         request={localRequest}
                         label={`Écouter le fichier « ${file.name} » avant traitement`}
                         text="Écouter l’original"
+                      />
+                    )}
+                    {prayerId && !uploading && (
+                      <PrayerListenButtons
+                        id={prayerId}
+                        title={getValues('title')}
+                        encoding={state}
+                        hideSource
                       />
                     )}
                   </div>

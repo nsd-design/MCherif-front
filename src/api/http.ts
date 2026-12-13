@@ -204,6 +204,15 @@ function querySerializer(query: Record<string, unknown>): string {
   return sp.toString()
 }
 
+/**
+ * URL de média renvoyée par le backend : relative (`/api/v1/…`, servie par
+ * l'API — à préfixer de l'origine configurée) ou absolue (URL présignée S3 en
+ * production — à utiliser telle quelle).
+ */
+export function resolveMediaUrl(url: string): string {
+  return url.startsWith('/') ? `${ORIGIN}${url}` : url
+}
+
 export const api = createClient<paths>({
   baseUrl: ORIGIN,
   fetch: apiFetch,

@@ -51,6 +51,7 @@ const TX_TONE: Record<PaymentStatus, Tone> = {
   SUCCESS: 'success',
   PENDING: 'warn',
   FAILED: 'danger',
+  EXPIRED: 'danger',
 }
 
 export function TransactionBadge({ status }: { status: PaymentStatus }) {
