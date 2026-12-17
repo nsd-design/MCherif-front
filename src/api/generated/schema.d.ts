@@ -1450,6 +1450,10 @@ export interface components {
             /** Format: int32 */
             progress?: number;
             message?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         AdminAudioSourceResponse: {
             url: string;
