@@ -209,6 +209,7 @@ export function PaymentsPage() {
             <option value="SUCCESS">Réussi</option>
             <option value="PENDING">En attente</option>
             <option value="FAILED">Échoué</option>
+            <option value="EXPIRED">Expiré</option>
           </select>
         </div>
 

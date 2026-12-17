@@ -45,6 +45,7 @@ const PAYMENT_STATUS: Record<PaymentStatus, string> = {
   SUCCESS: 'Réussi',
   PENDING: 'En attente',
   FAILED: 'Échoué',
+  EXPIRED: 'Expiré',
 }
 export const paymentStatusLabel = (v: PaymentStatus | null | undefined) => label(PAYMENT_STATUS, v)
 

@@ -100,20 +100,27 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         if: env.HAS_BACKEND_TOKEN == 'true'
         with:
           build-root-directory: backend
       - name: Construction et démarrage de l'API
         if: env.HAS_BACKEND_TOKEN == 'true'
         working-directory: backend
+        # Maven Central renvoie parfois 429 (Too Many Requests) aux runners
+        # GitHub : on retente la résolution plutôt que d'échouer tout le job.
         run: |
-          ./gradlew bootJar
+          for attempt in 1 2 3; do
+            ./gradlew bootJar && break
+            if [ "$attempt" = 3 ]; then echo "bootJar en échec après 3 tentatives"; exit 1; fi
+            echo "bootJar en échec (tentative $attempt), nouvel essai dans $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
           nohup java -jar build/libs/*-SNAPSHOT.jar > ../api.log 2>&1 &
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         if: env.HAS_BACKEND_TOKEN == 'true'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.HAS_BACKEND_TOKEN == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -133,7 +140,7 @@ jobs:
             curl -fs http://localhost:8080/actuator/health | grep -q '"UP"' && exit 0
             sleep 2
           done
-          echo "L'API n'a pas démarré"; tail -n 200 api.log; exit 1
+          echo "L'API n'a pas démarré"; tail -n 200 api.log 2>/dev/null || echo "(api.log absent)"; exit 1
 
       - name: E2E full-stack
         if: env.HAS_BACKEND_TOKEN == 'true'
@@ -144,8 +151,10 @@ jobs:
 
       - name: Journal de l'API
         if: failure() && env.HAS_BACKEND_TOKEN == 'true'
-        run: tail -n 200 api.log
-      - uses: actions/upload-artifact@v4
+        # api.log n'existe pas si la construction du backend a échoué.
+        run: |
+          tail -n 200 api.log 2>/dev/null || echo "(api.log absent : le backend n'a pas été démarré)"
+      - uses: actions/upload-artifact@v7
         if: failure() && env.HAS_BACKEND_TOKEN == 'true'
         with:
           name: playwright-report-full-stack

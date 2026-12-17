@@ -71,6 +71,19 @@ export function formatDuration(totalSeconds: number): string {
   return `${hours}${NBSP}h${NBSP}${minutes.toString().padStart(2, '0')}`
 }
 
+/**
+ * Position de lecture façon lecteur audio : `0:07`, `12:05`, `1:02:03`.
+ * Valeurs non finies (durée inconnue d'un flux en cours de chargement) → `0:00`.
+ */
+export function formatClock(totalSeconds: number): string {
+  const safe = Number.isFinite(totalSeconds) && totalSeconds > 0 ? Math.floor(totalSeconds) : 0
+  const hours = Math.floor(safe / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  const seconds = (safe % 60).toString().padStart(2, '0')
+  if (hours === 0) return `${minutes}:${seconds}`
+  return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds}`
+}
+
 /** "2026-07" -> "juil. 2026" (abrégé, pour l'axe du graphique). */
 export function formatMonth(isoMonth: string): string {
   const [year, month] = isoMonth.split('-')
@@ -87,11 +100,23 @@ export function formatSignedNumber(value: number): string {
 }
 
 /*
- * Variation affichée sous un StatCard (ex. "+2 ce mois"). Le serveur renvoie
- * déjà `changeLabel` avec la valeur signée intégrée : correctif provisoire en
- * attendant un futur DTO `changeKind` côté backend, ne PAS re-préfixer avec
- * `formatSignedNumber(m.change)` sous peine de doublon ("+2 +2 ce mois").
+ * Variation affichée sous un StatCard, composée à partir du code serveur
+ * `changeKind` (le backend ne renvoie plus de libellé) :
+ * - THIS_MONTH : nouveaux éléments du mois → "+42 ce mois"
+ * - MONTH_OVER_MONTH : écart avec le mois précédent → "+5 000 vs mois dernier"
+ * - PERCENTAGE : variation en points d'un taux → "+3 pts" (rien si nulle)
  */
 export function changeText(m?: MetricValue): string {
-  return m?.changeLabel ?? ''
+  if (m?.change == null || !m.changeKind) return ''
+  const signed = formatSignedNumber(m.change)
+  switch (m.changeKind) {
+    case 'THIS_MONTH':
+      return `${signed}${NBSP}ce mois`
+    case 'MONTH_OVER_MONTH':
+      return `${signed}${NBSP}vs mois dernier`
+    case 'PERCENTAGE':
+      return m.change === 0 ? '' : `${signed}${NBSP}pts`
+    default:
+      return ''
+  }
 }
