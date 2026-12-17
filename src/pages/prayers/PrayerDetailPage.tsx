@@ -23,7 +23,7 @@ import {
 } from '../../api/prayers'
 import { toast } from '../../store/toast'
 import { errorMessage, errorMessageFor } from '../../i18n/errors'
-import { formatDateFr, formatDuration, formatNumber } from '../../lib/format'
+import { formatDateFr, formatDuration, formatPrayerDuration, formatNumber } from '../../lib/format'
 import type { PrayerAccess } from '../../api/types'
 import { PrayerListenButtons } from './PrayerListenButtons'
 
@@ -170,7 +170,7 @@ export function PrayerDetailPage() {
                     : prayer.recordedOn
                       ? `Enregistré le ${formatDateFr(prayer.recordedOn)}`
                       : 'Non publié'}{' '}
-                  · {formatDuration(prayer.durationSec ?? 0)}
+                  · {formatPrayerDuration(prayer.durationSec)}
                 </div>
                 {prayer.id && (
                   <div className={styles.headerListen}>

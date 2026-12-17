@@ -84,6 +84,15 @@ export function formatClock(totalSeconds: number): string {
   return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds}`
 }
 
+/**
+ * Durée d'un prêche. Le backend renvoie 0 tant que la durée est inconnue
+ * (ffprobe indisponible à l'upload, audio pas encore envoyé) : « — » plutôt
+ * qu'un « 0 min » trompeur.
+ */
+export function formatPrayerDuration(totalSeconds: number | null | undefined): string {
+  return totalSeconds && totalSeconds > 0 ? formatDuration(totalSeconds) : '—'
+}
+
 /** "2026-07" -> "juil. 2026" (abrégé, pour l'axe du graphique). */
 export function formatMonth(isoMonth: string): string {
   const [year, month] = isoMonth.split('-')

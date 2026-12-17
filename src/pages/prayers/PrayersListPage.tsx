@@ -21,7 +21,7 @@ import { Card } from '../../components/Card'
 import { PrayerDrawer } from './PrayerDrawer'
 import { useDeletePrayer, usePrayers, type PrayerFilters } from '../../api/prayers'
 import { pageView, usePagedResource } from '../../lib/usePagedResource'
-import { formatDuration, formatNumber } from '../../lib/format'
+import { formatNumber, formatPrayerDuration } from '../../lib/format'
 import { toast } from '../../store/toast'
 import { errorMessageFor } from '../../i18n/errors'
 import { fr } from '../../i18n/fr'
@@ -139,7 +139,7 @@ export function PrayersListPage() {
         size: 90,
         enableSorting: true,
         accessor: (row) => row.durationSec ?? 0,
-        format: formatDuration,
+        format: formatPrayerDuration,
       }),
       badgeColumn<PrayerListItem, PrayerListItem['status']>({
         id: 'status',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeText, formatClock } from './format'
+import { changeText, formatClock, formatPrayerDuration } from './format'
 
 describe('formatClock', () => {
   it('formate minutes et secondes', () => {
@@ -32,5 +32,18 @@ describe('changeText', () => {
     expect(changeText(undefined)).toBe('')
     expect(changeText({ value: 80, change: 0, changeKind: 'PERCENTAGE' })).toBe('')
     expect(changeText({ value: 80, changeKind: 'THIS_MONTH' })).toBe('')
+  })
+})
+
+describe('formatPrayerDuration', () => {
+  it('formate une durée connue avec espaces insécables', () => {
+    expect(formatPrayerDuration(600)).toBe('10\u00a0min')
+    expect(formatPrayerDuration(4320)).toBe('1\u00a0h\u00a012')
+  })
+
+  it('affiche « — » pour une durée inconnue (0 côté backend) ou absente', () => {
+    expect(formatPrayerDuration(0)).toBe('—')
+    expect(formatPrayerDuration(undefined)).toBe('—')
+    expect(formatPrayerDuration(null)).toBe('—')
   })
 })
