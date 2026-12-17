@@ -25,6 +25,9 @@ const MESSAGES: Record<string, string> = {
   // Lecture audio admin (avant / après traitement).
   'audio-missing': 'Aucun fichier audio n’a été téléversé pour ce prêche.',
   'audio-not-ready': 'La version chiffrée n’est pas encore prête : l’encodage est en cours.',
+  // Cycle de vie d'un prêche (codes métier précis depuis B-11, plus `conflict`).
+  'prayer-published': 'Dépubliez le prêche avant de le supprimer.',
+  'prayer-not-published': 'Seul un prêche publié peut être notifié à nouveau.',
 }
 
 const GENERIC = 'Une erreur est survenue. Réessayez.'
