@@ -6,7 +6,7 @@ import { SkeletonRows } from '../../components/Skeleton'
 import { ErrorState } from '../../components/ErrorState'
 import { usePrayer } from '../../api/prayers'
 import { PrayerListenButtons } from './PrayerListenButtons'
-import { formatDateFr, formatDuration, formatNumber } from '../../lib/format'
+import { formatDateFr, formatDuration, formatPrayerDuration, formatNumber } from '../../lib/format'
 
 interface PrayerDrawerProps {
   prayerId: string | null
@@ -45,7 +45,7 @@ export function PrayerDrawer({ prayerId, onClose }: PrayerDrawerProps) {
                   : prayer.recordedOn
                     ? `Enregistré le ${formatDateFr(prayer.recordedOn)}`
                     : 'Non publié'}{' '}
-                · {formatDuration(prayer.durationSec ?? 0)}
+                · {formatPrayerDuration(prayer.durationSec)}
               </div>
             </div>
           </div>
