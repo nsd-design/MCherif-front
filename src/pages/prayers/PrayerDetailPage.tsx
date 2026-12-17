@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import styles from './PrayerDetailPage.module.css'
 import { TopBar } from '../../components/TopBar'
@@ -9,7 +10,12 @@ import { TextField } from '../../components/TextField'
 import { TextareaField } from '../../components/TextareaField'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { ConfirmModal } from '../../components/Modal'
-import { PrayerStatusBadge, AccessBadge } from '../../components/StatusBadge'
+import { Dropzone } from '../../components/Dropzone'
+import {
+  PrayerStatusBadge,
+  AccessBadge,
+  AudioReplacementBadge,
+} from '../../components/StatusBadge'
 import { Skeleton } from '../../components/Skeleton'
 import { ErrorState } from '../../components/ErrorState'
 import {
@@ -20,6 +26,9 @@ import {
   useUnpublishPrayer,
   useNotifyPrayer,
   useDeletePrayer,
+  useUploadAudio,
+  useEncodingStatus,
+  prayerKeys,
 } from '../../api/prayers'
 import { toast } from '../../store/toast'
 import { errorMessage, errorMessageFor } from '../../i18n/errors'
@@ -44,11 +53,34 @@ export function PrayerDetailPage() {
   const unpublish = useUnpublishPrayer(id)
   const notify = useNotifyPrayer(id)
   const remove = useDeletePrayer()
+  const uploadAudio = useUploadAudio(id)
+  const qc = useQueryClient()
 
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [form, setForm] = useState({ title: '', theme: '', description: '' })
   const [access, setAccessState] = useState<PrayerAccess>('PREMIUM')
+  // Remplacement facultatif de l'audio : envoyé après le PATCH des métadonnées.
+  const [newFile, setNewFile] = useState<File | null>(null)
+
+  // Dernier job d'encodage. Pour un prêche PUBLIÉ, c'est la seule source de
+  // l'état d'un remplacement d'audio (son status reste PUBLISHED). Le sondage
+  // s'arrête de lui-même aux états terminaux ; sans audio, le 404 est ignoré.
+  const encoding = useEncodingStatus(id, Boolean(prayer?.id))
+  const encodingState = encoding.data?.state
+  // Fin d'encodage observée : le statut (brouillon), l'écoute chiffrée et la
+  // durée ont pu changer côté serveur → recharger le prêche et la liste.
+  const previousEncodingState = useRef(encodingState)
+  useEffect(() => {
+    const previous = previousEncodingState.current
+    previousEncodingState.current = encodingState
+    const wasRunning =
+      previous === 'UPLOADED' || previous === 'TRANSCODING' || previous === 'ENCRYPTING'
+    if (wasRunning && (encodingState === 'READY' || encodingState === 'FAILED')) {
+      qc.invalidateQueries({ queryKey: prayerKeys.detail(id) })
+      qc.invalidateQueries({ queryKey: prayerKeys.all })
+    }
+  }, [encodingState, id, qc])
 
   // Synchronise le formulaire quand un nouveau prêche est chargé (ajustement
   // d'état en phase de rendu — recommandé plutôt qu'un effet, cf. React docs).
@@ -69,7 +101,8 @@ export function PrayerDetailPage() {
     (form.title !== (prayer.title ?? '') ||
       form.theme.trim() !== (prayer.theme ?? '') || // envoyé après trim()
       form.description !== (prayer.description ?? '') ||
-      access !== (prayer.access ?? 'PREMIUM'))
+      access !== (prayer.access ?? 'PREMIUM') ||
+      newFile !== null)
 
   function handleCancel() {
     if (isDirty) setConfirmCancel(true)
@@ -86,9 +119,28 @@ export function PrayerDetailPage() {
       if (prayer && access !== prayer.access) {
         await setAccess.mutateAsync(access)
       }
-      toast.success('Prêche enregistré.')
     } catch (e) {
       toast.error(errorMessage(e))
+      return
+    }
+    if (!newFile) {
+      toast.success('Prêche enregistré.')
+      return
+    }
+    try {
+      await uploadAudio.mutateAsync(newFile)
+      setNewFile(null)
+      // durationSec est mesurée dès l'upload ; un brouillon passe en ENCODING.
+      qc.invalidateQueries({ queryKey: prayerKeys.detail(id) })
+      qc.invalidateQueries({ queryKey: prayerKeys.all })
+      toast.success(
+        prayer?.status === 'PUBLISHED'
+          ? 'Prêche enregistré. Le nouvel audio remplacera l’actuel à la fin de l’encodage.'
+          : 'Prêche enregistré. Encodage du nouvel audio en cours…',
+      )
+    } catch (e) {
+      // Les métadonnées sont déjà enregistrées : seul l'audio a échoué.
+      toast.error(`Métadonnées enregistrées, mais l’audio n’a pas été remplacé : ${errorMessage(e)}`)
     }
   }
 
@@ -191,6 +243,7 @@ export function PrayerDetailPage() {
                 )}
               </div>
               {prayer.status && <PrayerStatusBadge status={prayer.status} />}
+              {prayer.status === 'PUBLISHED' && <AudioReplacementBadge state={encodingState} />}
               {prayer.access && <AccessBadge access={prayer.access} />}
             </div>
 
@@ -226,12 +279,40 @@ export function PrayerDetailPage() {
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 />
+                <div className={styles.audioField}>
+                  <span className={styles.accessLabel}>Remplacer l’audio (facultatif)</span>
+                  {newFile ? (
+                    <div className={styles.newFile}>
+                      <span className={styles.newFileName}>{newFile.name}</span>
+                      <Button variant="secondary" onClick={() => setNewFile(null)}>
+                        Retirer
+                      </Button>
+                    </div>
+                  ) : (
+                    <Dropzone onFile={setNewFile} />
+                  )}
+                  <span className={styles.audioHint}>
+                    {prayer.status === 'PUBLISHED'
+                      ? 'Le prêche reste publié : l’audio actuel est diffusé jusqu’à la fin de l’encodage du nouveau.'
+                      : 'Le nouvel audio sera encodé à l’enregistrement.'}
+                  </span>
+                </div>
                 <div className={styles.metaActions}>
-                  <Button variant="secondary" onClick={handleCancel} disabled={update.isPending}>
+                  <Button variant="secondary" onClick={handleCancel}
+                    disabled={update.isPending || uploadAudio.isPending}
+                  >
                     Annuler
                   </Button>
-                  <Button variant="primary" onClick={handleSave} disabled={update.isPending}>
-                    {update.isPending ? 'Enregistrement…' : 'Enregistrer'}
+                  <Button
+                    variant="primary"
+                    onClick={handleSave}
+                    disabled={update.isPending || uploadAudio.isPending}
+                  >
+                    {uploadAudio.isPending
+                      ? 'Envoi de l’audio…'
+                      : update.isPending
+                        ? 'Enregistrement…'
+                        : 'Enregistrer'}
                   </Button>
                 </div>
               </Card>

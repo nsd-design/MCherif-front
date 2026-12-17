@@ -82,6 +82,36 @@
   color: var(--text);
 }
 
+.audioField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.newFile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-field);
+}
+
+.newFileName {
+  font-size: var(--fs-cell);
+  font-weight: var(--fw-semibold);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audioHint {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+
 .metaActions {
   display: flex;
   justify-content: flex-end;

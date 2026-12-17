@@ -24,6 +24,9 @@ const MESSAGES: Record<string, string> = {
   internal: 'Une erreur est survenue. Réessayez.',
   // Lecture audio admin (avant / après traitement).
   'audio-missing': 'Aucun fichier audio n’a été téléversé pour ce prêche.',
+  // Upload audio (création ou remplacement) : 422.
+  'audio-too-large': 'Fichier trop volumineux (500 Mo maximum).',
+  'audio-unsupported-type': 'Format non pris en charge. Formats acceptés : MP3, WAV, M4A.',
   'audio-not-ready': 'La version chiffrée n’est pas encore prête : l’encodage est en cours.',
   // Cycle de vie d'un prêche (codes métier précis depuis B-11, plus `conflict`).
   'prayer-published': 'Dépubliez le prêche avant de le supprimer.',
