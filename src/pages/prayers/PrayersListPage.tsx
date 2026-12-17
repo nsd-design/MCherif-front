@@ -23,7 +23,7 @@ import { useDeletePrayer, usePrayers, type PrayerFilters } from '../../api/praye
 import { pageView, usePagedResource } from '../../lib/usePagedResource'
 import { formatNumber, formatPrayerDuration } from '../../lib/format'
 import { toast } from '../../store/toast'
-import { errorMessageFor } from '../../i18n/errors'
+import { errorMessage } from '../../i18n/errors'
 import { fr } from '../../i18n/fr'
 import type { PrayerListItem } from '../../api/types'
 
@@ -81,7 +81,7 @@ export function PrayersListPage() {
       toast.success('Prêche supprimé.')
       if (selectedId === deleteId) setSelectedId(null)
     } catch (e) {
-      toast.error(errorMessageFor(e, { conflict: 'Dépubliez le prêche avant de le supprimer.' }))
+      toast.error(errorMessage(e))
     } finally {
       setDeleteId(null)
     }

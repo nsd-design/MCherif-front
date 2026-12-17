@@ -113,9 +113,7 @@ export function PrayerDetailPage() {
       navigate('/preches')
     } catch (e) {
       setConfirmDelete(false)
-      toast.error(
-        errorMessageFor(e, { conflict: 'Dépubliez le prêche avant de le supprimer.' }),
-      )
+      toast.error(errorMessage(e))
     }
   }
 
