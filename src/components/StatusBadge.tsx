@@ -19,6 +19,7 @@ import {
   userStatusLabel,
 } from '../i18n/enums'
 import { fr } from '../i18n/fr'
+import { formatDateFr } from '../lib/format'
 
 type Tone = 'success' | 'warn' | 'muted' | 'danger'
 
@@ -90,11 +91,27 @@ export function RoleBadge({ role }: { role: AdminRole }) {
  * Remplacement de l'audio d'un prêche PUBLIÉ : son `status` reste PUBLISHED
  * pendant tout l'encodage, seul `GET …/encoding` (dernier job) dit où en est
  * le nouvel audio. Rien à afficher hors remplacement en cours ou échoué.
+ * `updatedAt` (dernier changement d'état du job) date l'échec ; le badge reste
+ * jusqu'au prochain upload, qui crée un nouveau job (pas d'acquittement).
  */
-export function AudioReplacementBadge({ state }: { state: EncodingState | undefined }) {
+export function AudioReplacementBadge({
+  state,
+  updatedAt,
+}: {
+  state: EncodingState | undefined
+  updatedAt?: string
+}) {
   if (state === 'UPLOADED' || state === 'TRANSCODING' || state === 'ENCRYPTING') {
     return <Pill tone="warn">Nouvel audio en encodage</Pill>
   }
-  if (state === 'FAILED') return <Pill tone="danger">Remplacement de l’audio échoué</Pill>
+  if (state === 'FAILED') {
+    return (
+      <Pill tone="danger">
+        {updatedAt
+          ? `Remplacement de l’audio échoué le ${formatDateFr(updatedAt)}`
+          : 'Remplacement de l’audio échoué'}
+      </Pill>
+    )
+  }
   return null
 }

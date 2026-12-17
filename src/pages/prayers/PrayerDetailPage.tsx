@@ -243,7 +243,9 @@ export function PrayerDetailPage() {
                 )}
               </div>
               {prayer.status && <PrayerStatusBadge status={prayer.status} />}
-              {prayer.status === 'PUBLISHED' && <AudioReplacementBadge state={encodingState} />}
+              {prayer.status === 'PUBLISHED' && (
+                <AudioReplacementBadge state={encodingState} updatedAt={encoding.data?.updatedAt} />
+              )}
               {prayer.access && <AccessBadge access={prayer.access} />}
             </div>
 

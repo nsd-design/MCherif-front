@@ -77,6 +77,24 @@ test.describe('Modification d’un prêche — remplacer l’audio', () => {
     await expect(page.getByText('Publié', { exact: true })).toBeVisible()
   })
 
+  test('publié : échec daté par updatedAt → « échoué le 12 juin 2026 »', async ({ page }) => {
+    await openPrayer(
+      page,
+      backend(() =>
+        replies.ok({
+          state: 'FAILED',
+          progress: 0,
+          startedAt: '2026-06-12T11:58:00Z',
+          updatedAt: '2026-06-12T12:00:00Z',
+        }),
+      ),
+    )
+    await chooseFile(page)
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+
+    await expect(page.getByText(/Remplacement de l’audio échoué le 12\sjuin\s2026/)).toBeVisible()
+  })
+
   test('upload refusé (422) : métadonnées gardées, message traduit', async ({ page }) => {
     const overrides = backend(() => replies.ok({ state: 'READY', progress: 100 }))
     overrides['POST /api/v1/admin/prayers/*/audio'] = () =>
