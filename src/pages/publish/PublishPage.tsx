@@ -20,12 +20,14 @@ import { Icon } from '../../components/Icon'
 import { PlayButton } from '../../components/PlayButton'
 import { PrayerListenButtons } from '../prayers/PrayerListenButtons'
 import { PrayerStatusBadge } from '../../components/StatusBadge'
+import { ConfirmModal } from '../../components/Modal'
 import {
   createPrayer,
   prayerKeys,
   publishPrayerById,
   setPrayerAccess,
   uploadAudioFile,
+  useDeletePrayer,
   useEncodingStatus,
 } from '../../api/prayers'
 import { dashboardKeys } from '../../api/dashboard'
@@ -71,6 +73,12 @@ export function PublishPage() {
   const [notify, setNotify] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [publishing, setPublishing] = useState(false)
+  // Brouillon enregistré volontairement (« Enregistrer en brouillon ») : Annuler
+  // le conserve. Sinon, le brouillon n'existe que parce qu'un fichier a été
+  // déposé, et Annuler propose de le supprimer.
+  const [draftKept, setDraftKept] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const removeDraft = useDeletePrayer()
 
   const encoding = useEncodingStatus(prayerId ?? '', Boolean(prayerId))
   const state = encoding.data?.state ?? 'UPLOADED'
@@ -150,7 +158,26 @@ export function PublishPage() {
 
   async function handleSaveDraft() {
     const id = await ensureDraft()
-    if (id) toast.success('Brouillon enregistré.')
+    if (!id) return
+    setDraftKept(true)
+    toast.success('Brouillon enregistré.')
+  }
+
+  function handleCancel() {
+    if (prayerId && !draftKept) setConfirmCancel(true)
+    else navigate('/preches')
+  }
+
+  async function discardDraft() {
+    if (!prayerId) return
+    try {
+      await removeDraft.mutateAsync(prayerId)
+      toast.success('Création annulée.')
+      navigate('/preches')
+    } catch (e) {
+      setConfirmCancel(false)
+      toast.error(errorMessage(e))
+    }
   }
 
   async function onPublish() {
@@ -186,6 +213,9 @@ export function PublishPage() {
         showAvatar={false}
         actions={
           <>
+            <Button variant="secondary" onClick={handleCancel} disabled={publishing}>
+              Annuler
+            </Button>
             <Button variant="secondary" onClick={handleSaveDraft}>
               Enregistrer en brouillon
             </Button>
@@ -306,6 +336,17 @@ export function PublishPage() {
           </div>
         </div>
       </PageBody>
+
+      <ConfirmModal
+        open={confirmCancel}
+        title="Annuler la création ?"
+        description="Le brouillon et le fichier audio déjà téléversé seront supprimés."
+        confirmLabel="Annuler la création"
+        cancelLabel="Continuer l’édition"
+        danger
+        onConfirm={discardDraft}
+        onCancel={() => setConfirmCancel(false)}
+      />
     </>
   )
 }
