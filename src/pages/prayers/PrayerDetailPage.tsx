@@ -46,6 +46,7 @@ export function PrayerDetailPage() {
   const remove = useDeletePrayer()
 
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const [form, setForm] = useState({ title: '', theme: '', description: '' })
   const [access, setAccessState] = useState<PrayerAccess>('PREMIUM')
 
@@ -60,6 +61,19 @@ export function PrayerDetailPage() {
       description: prayer.description ?? '',
     })
     setAccessState(prayer.access ?? 'PREMIUM')
+  }
+
+  // Modifications non enregistrées : comparées aux valeurs chargées du serveur.
+  const isDirty =
+    prayer != null &&
+    (form.title !== (prayer.title ?? '') ||
+      form.theme.trim() !== (prayer.theme ?? '') || // envoyé après trim()
+      form.description !== (prayer.description ?? '') ||
+      access !== (prayer.access ?? 'PREMIUM'))
+
+  function handleCancel() {
+    if (isDirty) setConfirmCancel(true)
+    else navigate('/preches')
   }
 
   async function handleSave() {
@@ -213,6 +227,9 @@ export function PrayerDetailPage() {
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 />
                 <div className={styles.metaActions}>
+                  <Button variant="secondary" onClick={handleCancel} disabled={update.isPending}>
+                    Annuler
+                  </Button>
                   <Button variant="primary" onClick={handleSave} disabled={update.isPending}>
                     {update.isPending ? 'Enregistrement…' : 'Enregistrer'}
                   </Button>
@@ -278,6 +295,17 @@ export function PrayerDetailPage() {
         danger
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
+      />
+
+      <ConfirmModal
+        open={confirmCancel}
+        title="Abandonner les modifications ?"
+        description="Les modifications non enregistrées de ce prêche seront perdues."
+        confirmLabel="Abandonner"
+        cancelLabel="Continuer l’édition"
+        danger
+        onConfirm={() => navigate('/preches')}
+        onCancel={() => setConfirmCancel(false)}
       />
     </>
   )
