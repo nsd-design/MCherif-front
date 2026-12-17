@@ -7,6 +7,7 @@ import type {
   NotificationTarget,
   AdminRole,
   UserStatus,
+  EncodingState,
 } from '../api/types'
 import {
   adminRoleLabel,
@@ -83,4 +84,17 @@ export function TargetBadge({ target }: { target: NotificationTarget }) {
 
 export function RoleBadge({ role }: { role: AdminRole }) {
   return <Pill tone={role === 'SUPER_ADMIN' ? 'success' : 'muted'}>{adminRoleLabel(role)}</Pill>
+}
+
+/**
+ * Remplacement de l'audio d'un prêche PUBLIÉ : son `status` reste PUBLISHED
+ * pendant tout l'encodage, seul `GET …/encoding` (dernier job) dit où en est
+ * le nouvel audio. Rien à afficher hors remplacement en cours ou échoué.
+ */
+export function AudioReplacementBadge({ state }: { state: EncodingState | undefined }) {
+  if (state === 'UPLOADED' || state === 'TRANSCODING' || state === 'ENCRYPTING') {
+    return <Pill tone="warn">Nouvel audio en encodage</Pill>
+  }
+  if (state === 'FAILED') return <Pill tone="danger">Remplacement de l’audio échoué</Pill>
+  return null
 }
