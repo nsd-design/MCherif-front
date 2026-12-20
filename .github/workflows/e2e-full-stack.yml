@@ -84,11 +84,11 @@ jobs:
         if: env.HAS_BACKEND_TOKEN != 'true'
         run: echo "::warning::BACKEND_REPO_TOKEN non configuré — e2e full-stack ignoré."
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.HAS_BACKEND_TOKEN == 'true'
       - name: Checkout du backend
         if: env.HAS_BACKEND_TOKEN == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: nsd-design/Mohamed-Cherif-back
           ref: ${{ inputs.backend_ref || 'develop' }}
